@@ -205,7 +205,7 @@ func cleanFile(path string) bool {
 	if !matched {
 		return false
 	}
-	if file.delif != "" {
+	if !*force && file.delif != "" {
 		source := strings.TrimSuffix(path, file.extension) + file.delif
 		if _, err := os.Stat(source); err != nil {
 			fmt.Println("Skipping: ", path)
@@ -249,7 +249,7 @@ func nonRecursiveClean() int {
 }
 
 // recursiveClean removes temporary LaTeX files from the current directory and all subdirectories.
-// Hidden directories (those starting with a dot) are skipped.
+// Hidden directories (those starting with a dot) are skipped unless includeHidden is set.
 // It returns the total count of files removed.
 func recursiveClean() int {
 	count := 0
@@ -259,8 +259,7 @@ func recursiveClean() int {
 			return err
 		}
 		if info.IsDir() {
-			// avoid hidden directories
-			if len(info.Name()) > 1 && info.Name()[0] == '.' {
+			if !*includeHidden && len(info.Name()) > 1 && info.Name()[0] == '.' {
 				return filepath.SkipDir
 			}
 		} else if cleanFile(path) {
@@ -277,9 +276,11 @@ func recursiveClean() int {
 
 // Command-line flags
 var (
-	recursive = flag.Bool("r", false, "Remove files recursively")
-	dryrun    = flag.Bool("d", false, "Dry run")
-	recycle   = flag.Bool("m", false, "Move files to recycle bin")
+	recursive     = flag.Bool("r", false, "Remove files recursively")
+	dryrun        = flag.Bool("d", false, "Dry run")
+	recycle       = flag.Bool("m", false, "Move files to recycle bin")
+	includeHidden = flag.Bool("H", false, "Do not skip hidden directories")
+	force         = flag.Bool("f", false, "Force removal without checking for source files")
 )
 
 // init sets a custom usage message for the command-line flags.

@@ -4,6 +4,71 @@
 
 It can clean the current directory or a directory tree recursively, preview files before deletion, and optionally send deleted files to the operating system recycle bin/trash.
 
+## Usage
+
+Run `cleartex` in the directory containing the LaTeX project:
+
+```sh
+cleartex
+```
+
+By default, `cleartex` removes matching temporary files only from the current directory.
+
+### Options
+
+| Option | Description |
+| --- | --- |
+| `-r` | Remove matching files recursively from the current directory |
+| `-d` | Dry run; print the files that would be removed without deleting them |
+| `-m` | Move removed files to the operating system recycle bin/trash instead of permanently deleting them |
+| `-H` | Include hidden (dot-prefixed) directories during recursive cleanup |
+| `-f` | Force removal without checking whether the corresponding source file exists |
+
+Examples:
+
+```sh
+# Preview temporary files in the current directory
+cleartex -d
+
+# Clean the current directory and all of its subdirectories
+cleartex -r
+
+# Preview a recursive cleanup
+cleartex -r -d
+
+# Move temporary files to the recycle bin/trash
+cleartex -m
+
+# Clean recursively, including hidden directories
+cleartex -r -H
+
+# Remove matching files even if their source files are missing
+cleartex -f
+```
+
+Run `cleartex -h` to display the built-in help.
+
+## How files are selected
+
+`cleartex` removes files with the following extensions:
+
+```text
+.acn, .acr, .aux, .bbl, .bcf, .blg, .brf, .cb, .cb2,
+.fdb_latexmk, .fls, .glg, .gls, .idx, .ilg, .ind, .lof,
+.log, .lot, .nav, .out, .run.xml, .snm, .soc, .spl,
+.synctex, .synctex.gz, .tdo, .tmp, .toc, .vrb, .xwm, .xdv
+```
+
+Files ending in `.synctex.gz.sum.synctex` are also matched by `.synctex`.
+
+By default, a temporary file is skipped when its corresponding source file is missing:
+
+- `.aux`, `.bcf`, and most other output files require a matching `.tex` file.
+- `.bbl` and `.blg` require a matching `.bib` file.
+- Use `-f` to remove these files even when the corresponding source is missing.
+
+Recursive mode starts at the current directory and skips hidden (dot-prefixed) directories unless `-H` is specified. It does not follow directory entries outside the current directory tree.
+
 ## Installation
 
 ### Download a release
@@ -25,61 +90,6 @@ git clone https://github.com/kpym/cleartex.git
 cd cleartex
 go build -o cleartex cleartex.go
 ```
-
-## Usage
-
-Run `cleartex` in the directory containing the LaTeX project:
-
-```sh
-cleartex
-```
-
-By default, `cleartex` removes matching temporary files only from the current directory.
-
-### Options
-
-| Option | Description |
-| --- | --- |
-| `-r` | Remove matching files recursively from the current directory |
-| `-d` | Dry run; print the files that would be removed without deleting them |
-| `-m` | Move removed files to the operating system recycle bin/trash instead of permanently deleting them |
-
-Examples:
-
-```sh
-# Preview temporary files in the current directory
-cleartex -d
-
-# Clean the current directory and all of its subdirectories
-cleartex -r
-
-# Preview a recursive cleanup
-cleartex -r -d
-
-# Move temporary files to the recycle bin/trash
-cleartex -m
-```
-
-Run `cleartex -h` to display the built-in help.
-
-## How files are selected
-
-`cleartex` removes files with the following extensions:
-
-```text
-.acn, .acr, .aux, .bbl, .bcf, .blg, .brf, .cb, .cb2,
-.fdb_latexmk, .fls, .glg, .gls, .idx, .ilg, .ind, .lof,
-.log, .lot, .nav, .out, .run.xml, .snm, .soc, .spl,
-.synctex, .synctex.gz, .synctex.gz.sum.synctex, .tdo, .tmp,
-.toc, .vrb, .xwm, .xdv
-```
-
-A temporary file is skipped when its corresponding source file is missing:
-
-- `.aux`, `.bcf`, and most other output files require a matching `.tex` file.
-- `.bbl` and `.blg` require a matching `.bib` file.
-
-Recursive mode starts at the current directory and skips hidden directories. It does not follow directory entries outside the current directory tree.
 
 ## License
 

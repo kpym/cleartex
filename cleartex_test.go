@@ -8,12 +8,16 @@ import (
 
 func TestCleanModesUseSameFileRules(t *testing.T) {
 	tests := []struct {
-		name      string
-		recursive bool
-		wantCount int
+		name          string
+		recursive     bool
+		includeHidden bool
+		force         bool
+		wantCount     int
 	}{
 		{name: "current directory", wantCount: 2},
 		{name: "recursive", recursive: true, wantCount: 3},
+		{name: "recursive including hidden", recursive: true, includeHidden: true, wantCount: 4},
+		{name: "force without source", force: true, wantCount: 3},
 	}
 
 	for _, tt := range tests {
@@ -33,14 +37,16 @@ func TestCleanModesUseSameFileRules(t *testing.T) {
 			}()
 
 			for path, content := range map[string]string{
-				"doc.tex":            "",
-				"doc.aux":            "",
-				"refs.bib":           "",
-				"refs.bbl":           "",
-				"orphan.aux":         "",
-				"notes.txt":          "",
-				"nested/chapter.tex": "",
-				"nested/chapter.aux": "",
+				"doc.tex":             "",
+				"doc.aux":             "",
+				"refs.bib":            "",
+				"refs.bbl":            "",
+				"orphan.aux":          "",
+				"notes.txt":           "",
+				"nested/chapter.tex":  "",
+				"nested/chapter.aux":  "",
+				".hidden/chapter.tex": "",
+				".hidden/chapter.aux": "",
 			} {
 				fullPath := filepath.Join(dir, path)
 				if err := os.MkdirAll(filepath.Dir(fullPath), 0755); err != nil {
@@ -52,10 +58,14 @@ func TestCleanModesUseSameFileRules(t *testing.T) {
 			}
 
 			oldDryrun, oldRecycle := *dryrun, *recycle
+			oldIncludeHidden, oldForce := *includeHidden, *force
 			*dryrun = false
 			*recycle = false
+			*includeHidden = tt.includeHidden
+			*force = tt.force
 			defer func() {
 				*dryrun, *recycle = oldDryrun, oldRecycle
+				*includeHidden, *force = oldIncludeHidden, oldForce
 			}()
 
 			var count int
@@ -69,11 +79,12 @@ func TestCleanModesUseSameFileRules(t *testing.T) {
 			}
 
 			for path, wantExists := range map[string]bool{
-				"doc.aux":            false,
-				"refs.bbl":           false,
-				"orphan.aux":         true,
-				"notes.txt":          true,
-				"nested/chapter.aux": !tt.recursive,
+				"doc.aux":             false,
+				"refs.bbl":            false,
+				"orphan.aux":          !tt.force,
+				"notes.txt":           true,
+				"nested/chapter.aux":  !tt.recursive,
+				".hidden/chapter.aux": !tt.recursive || !tt.includeHidden,
 			} {
 				_, err := os.Stat(filepath.Join(dir, path))
 				if gotExists := err == nil; gotExists != wantExists {
