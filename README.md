@@ -53,10 +53,15 @@ Run `cleartex -h` to display the built-in help.
 `cleartex` removes files with the following extensions:
 
 ```text
-.acn, .acr, .aux, .bbl, .bcf, .blg, .brf, .cb, .cb2,
-.fdb_latexmk, .fls, .glg, .gls, .idx, .ilg, .ind, .lof,
-.log, .lot, .nav, .out, .run.xml, .snm, .soc, .spl,
-.synctex, .synctex.gz, .tdo, .tmp, .toc, .vrb, .xwm, .xdv
+.acn, .acr, .adx, .alg, .and, .aux, .bbl, .bcf, .blg, .bmt,
+.brf, .cb, .cb2, .cut, .end, .ent, .fff, .fdb_latexmk, .figlist,
+.fls, .glg, .glo, .gls, .glsdefs, .glstex, .idx, .ilg, .ind,
+.ist, .ldx, .lnd, .loa, .lof, .log, .lol, .lom, .lot, .maf, .mw,
+.mx, .nav, .nlg, .nlo, .nls, .out, .pdfa.xmpi, .pdfsync, .plf,
+.plt, .ptc, .pre, .pytxcode, .pyg, .pygtex, .rdx, .rnd, .run.xml,
+.sage, .sage.py, .sbl, .sdx, .slg, .slo, .sls, .snd, .snm, .soc,
+.spl, .sym, .synctex, .synctex.gz, .tdo, .thm, .tmp, .toc, .tua,
+.tub, .tuc, .ttt, .upa, .upb, .vrb, .xcp, .xdv, .xmpi, .xwm
 ```
 
 Files ending in `.synctex.gz.sum.synctex` are also matched by `.synctex`.

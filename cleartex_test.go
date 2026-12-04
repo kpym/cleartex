@@ -104,3 +104,62 @@ func TestMatchingTempFileReturnsFirstMatchingSuffix(t *testing.T) {
 		t.Fatalf("matching extension = %q, want %q", got.extension, want)
 	}
 }
+
+func TestAdditionalExtensionsRequireTexSource(t *testing.T) {
+	extensions := []string{
+		".adx", ".alg", ".and", ".bmt", ".cut", ".end", ".ent", ".fff",
+		".figlist", ".glo", ".glsdefs", ".glstex", ".ist", ".ldx", ".lnd",
+		".loa", ".lol", ".lom", ".maf", ".mw", ".mx", ".nlg", ".nlo", ".nls",
+		".pdfa.xmpi", ".pdfsync", ".plf", ".plt", ".ptc", ".pre", ".pytxcode",
+		".pyg", ".pygtex", ".rdx", ".rnd", ".sage", ".sage.py", ".sdx", ".snd",
+		".sbl", ".slg", ".slo", ".sls", ".sym", ".thm", ".tua", ".tub", ".tuc",
+		".ttt", ".upa", ".upb", ".xcp", ".xmpi",
+	}
+
+	oldDryrun, oldRecycle, oldForce := *dryrun, *recycle, *force
+	*dryrun, *recycle, *force = false, false, false
+	defer func() {
+		*dryrun, *recycle, *force = oldDryrun, oldRecycle, oldForce
+	}()
+
+	dir := t.TempDir()
+	source := filepath.Join(dir, "document.tex")
+	if err := os.WriteFile(source, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, extension := range extensions {
+		path := filepath.Join(dir, "document"+extension)
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if !cleanFile(path) {
+			t.Errorf("cleanFile(%q) = false, want true", path)
+			continue
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("%q still exists or stat failed unexpectedly: %v", path, err)
+		}
+	}
+
+	orphan := filepath.Join(dir, "orphan.nlo")
+	if err := os.WriteFile(orphan, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if cleanFile(orphan) {
+		t.Errorf("cleanFile(%q) = true without matching source, want false", orphan)
+	}
+
+	for _, path := range []string{
+		filepath.Join(dir, "references.bib.bak"),
+		filepath.Join(dir, "references.bib.sav"),
+		filepath.Join(dir, "document.auxlock"),
+		filepath.Join(dir, "document.synctex.gz(busy)"),
+		filepath.Join(dir, "document.dvi"),
+		filepath.Join(dir, "document.pdf_tex"),
+	} {
+		if _, matched := matchingTempFile(path); matched {
+			t.Errorf("matchingTempFile(%q) unexpectedly matched a backup", path)
+		}
+	}
+}
