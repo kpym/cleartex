@@ -48,6 +48,25 @@ cleartex -f
 
 Run `cleartex -h` to display the built-in help.
 
+### Custom temporary-file list
+
+At startup, `cleartex` reads `~/.config/cleartex/tempfiles.txt` if it exists. This file
+replaces the built-in list; if it is missing, the built-in list is used.
+The repository's [tempfiles.txt](./tempfiles.txt) contains the complete built-in
+list and can be copied there as a starting point for customization.
+
+Each line contains a temporary-file extension and an optional source extension,
+separated by a comma. Text after `#` is ignored. For example:
+
+```text
+.acn , .tex # remove only when the matching TeX source exists
+.synctex,   # no source-file check
+.bbl, .bib
+```
+
+Lines are ignored unless the first field starts with `.` and the second field is
+empty or starts with `.`. The `-f` option bypasses source-file checks.
+
 ## How files are selected
 
 `cleartex` removes files with the following extensions:

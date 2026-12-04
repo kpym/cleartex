@@ -3,6 +3,8 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -102,6 +104,81 @@ func TestMatchingTempFileReturnsFirstMatchingSuffix(t *testing.T) {
 	}
 	if want := ".synctex"; got.extension != want {
 		t.Fatalf("matching extension = %q, want %q", got.extension, want)
+	}
+}
+
+func TestParseTempFiles(t *testing.T) {
+	input := strings.NewReader(`
+# full-line comment
+.acn , .tex # inline comment
+.synctex,
+no-dot, .tex
+.invalid, source
+, .tex
+.extra, .tex, ignored
+.missing-comma
+`)
+
+	got, err := parseTempFiles(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []tempFile{
+		{".acn", ".tex"},
+		{".synctex", ""},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("parseTempFiles() = %#v, want %#v", got, want)
+	}
+}
+
+func TestExampleTempFilesMatchesDefaults(t *testing.T) {
+	content, err := os.ReadFile("tempfiles.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := parseTempFiles(strings.NewReader(string(content)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, tempFiles) {
+		t.Fatalf("example configuration has %d entries, want %d default entries", len(got), len(tempFiles))
+	}
+}
+
+func TestLoadConfigOverridesDefaultsAndLeavesThemWhenMissing(t *testing.T) {
+	oldTempFiles := tempFiles
+	defer func() {
+		tempFiles = oldTempFiles
+	}()
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	configDir := filepath.Join(home, ".config", "cleartex")
+	if err := os.MkdirAll(configDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(configDir, "tempfiles.txt")
+
+	defaults := []tempFile{{".default", ".tex"}}
+	tempFiles = append([]tempFile(nil), defaults...)
+	if err := loadConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(tempFiles, defaults) {
+		t.Fatal("missing configuration replaced the built-in list")
+	}
+
+	if err := os.WriteFile(path, []byte(".custom, .src\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := loadConfig(); err != nil {
+		t.Fatal(err)
+	}
+	want := []tempFile{{".custom", ".src"}}
+	if !reflect.DeepEqual(tempFiles, want) {
+		t.Fatalf("loaded tempFiles = %#v, want %#v", tempFiles, want)
 	}
 }
 
